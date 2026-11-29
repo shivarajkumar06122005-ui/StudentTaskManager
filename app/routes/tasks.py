@@ -52,12 +52,25 @@ def create_task(
 def get_tasks(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=10, ge=1, le=100),
+    sort_by: str = Query(default="id", pattern="^(id|title|completed)$"),
+    order: str = Query(default="asc", pattern="^(asc|desc)$"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    sort_column = {
+        "id": Task.id,
+        "title": Task.title,
+        "completed": Task.completed
+    }[sort_by]
+
+    if order == "desc":
+        sort_column = sort_column.desc()
+    else:
+        sort_column = sort_column.asc()
+
     return db.query(Task).filter(
         Task.user_id == current_user.id
-    ).offset(skip).limit(limit).all()
+    ).order_by(sort_column).offset(skip).limit(limit).all()
     
 
 @router.get(

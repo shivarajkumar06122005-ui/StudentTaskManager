@@ -23,6 +23,52 @@ def test_get_all_tasks(client):
 
     assert response.status_code == 200
     assert len(response.json()) == 1
+    
+def test_sort_tasks_by_title_ascending(client):
+    client.post("/tasks/", json={"title": "Zebra"})
+    client.post("/tasks/", json={"title": "Apple"})
+    client.post("/tasks/", json={"title": "Mango"})
+
+    response = client.get("/tasks/?sort_by=title&order=asc")
+
+    assert response.status_code == 200
+
+    titles = [task["title"] for task in response.json()]
+
+    assert titles == ["Apple", "Mango", "Zebra"]
+    
+def test_sort_tasks_by_id_descending(client):
+    client.post("/tasks/", json={"title": "First"})
+    client.post("/tasks/", json={"title": "Second"})
+    client.post("/tasks/", json={"title": "Third"})
+
+    response = client.get("/tasks/?sort_by=id&order=desc")
+
+    assert response.status_code == 200
+
+    task_ids = [task["id"] for task in response.json()]
+
+    assert task_ids == sorted(task_ids, reverse=True)
+    
+def test_sort_tasks_by_completed_ascending(client):
+    client.post(
+        "/tasks/",
+        json={"title": "Completed Task", "completed": True}
+    )
+    client.post(
+        "/tasks/",
+        json={"title": "Pending Task", "completed": False}
+    )
+
+    response = client.get("/tasks/?sort_by=completed&order=asc")
+
+    assert response.status_code == 200
+
+    completed_values = [
+        task["completed"] for task in response.json()
+    ]
+
+    assert completed_values == [False, True]
 
 
 def test_get_single_task(client):
@@ -133,3 +179,14 @@ def test_users_cannot_access_each_others_tasks(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Task not found"
+    
+def test_invalid_sort_by_returns_422(client):
+    response = client.get("/tasks/?sort_by=date")
+
+    assert response.status_code == 422
+
+
+def test_invalid_sort_order_returns_422(client):
+    response = client.get("/tasks/?order=random")
+
+    assert response.status_code == 422
