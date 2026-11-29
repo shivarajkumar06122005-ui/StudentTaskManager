@@ -54,6 +54,7 @@ def get_tasks(
     limit: int = Query(default=10, ge=1, le=100),
     sort_by: str = Query(default="id", pattern="^(id|title|completed)$"),
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
+    completed: bool | None = Query(default=None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -68,9 +69,14 @@ def get_tasks(
     else:
         sort_column = sort_column.asc()
 
-    return db.query(Task).filter(
+    query = db.query(Task).filter(
         Task.user_id == current_user.id
-    ).order_by(sort_column).offset(skip).limit(limit).all()
+    )
+
+    if completed is not None:
+        query = query.filter(Task.completed == completed)
+
+    return query.order_by(sort_column).offset(skip).limit(limit).all()
     
 
 @router.get(

@@ -16,13 +16,112 @@ def test_create_task(client):
 def test_get_all_tasks(client):
     client.post(
         "/tasks/",
-        json={"title": "Learn Python"}
+        json={"title": "Completed Task", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Pending Task", "completed": False}
     )
 
     response = client.get("/tasks/")
 
     assert response.status_code == 200
-    assert len(response.json()) == 1
+    assert len(response.json()) == 2
+    
+def test_filter_completed_tasks(client):
+    client.post(
+        "/tasks/",
+        json={"title": "Completed Task", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Pending Task", "completed": False}
+    )
+
+    response = client.get("/tasks/?completed=true")
+
+    assert response.status_code == 200
+
+    tasks = response.json()
+
+    assert len(tasks) == 1
+    assert tasks[0]["title"] == "Completed Task"
+    assert tasks[0]["completed"] is True
+    
+def test_filter_pending_tasks(client):
+    client.post(
+        "/tasks/",
+        json={"title": "Completed Task", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Pending Task", "completed": False}
+    )
+
+    response = client.get("/tasks/?completed=false")
+
+    assert response.status_code == 200
+
+    tasks = response.json()
+
+    assert len(tasks) == 1
+    assert tasks[0]["title"] == "Pending Task"
+    assert tasks[0]["completed"] is False
+    
+def test_filter_completed_tasks_with_sorting(client):
+    client.post(
+        "/tasks/",
+        json={"title": "Zebra", "completed": True}
+    )
+    client.post(
+        "/tasks/",
+        json={"title": "Apple", "completed": True}
+    )
+    client.post(
+        "/tasks/",
+        json={"title": "Mango", "completed": False}
+    )
+
+    response = client.get(
+        "/tasks/?completed=true&sort_by=title&order=asc"
+    )
+
+    assert response.status_code == 200
+
+    tasks = response.json()
+
+    titles = [task["title"] for task in tasks]
+
+    assert titles == ["Apple", "Zebra"]
+    assert all(task["completed"] is True for task in tasks)
+    
+def test_filter_completed_tasks_with_pagination(client):
+    client.post(
+        "/tasks/",
+        json={"title": "Task A", "completed": True}
+    )
+    client.post(
+        "/tasks/",
+        json={"title": "Task B", "completed": False}
+    )
+    client.post(
+        "/tasks/",
+        json={"title": "Task C", "completed": True}
+    )
+
+    response = client.get(
+        "/tasks/?completed=true&skip=0&limit=1"
+    )
+
+    assert response.status_code == 200
+
+    tasks = response.json()
+
+    assert len(tasks) == 1
+    assert tasks[0]["completed"] is True
     
 def test_sort_tasks_by_title_ascending(client):
     client.post("/tasks/", json={"title": "Zebra"})
