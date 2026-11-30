@@ -50,6 +50,92 @@ def test_filter_completed_tasks(client):
     assert tasks[0]["title"] == "Completed Task"
     assert tasks[0]["completed"] is True
     
+def test_search_tasks(client):
+    client.post(
+        "/tasks/",
+        json={"title": "Learn Python", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Build Java Project", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Practice Python Backend", "completed": True}
+    )
+    
+    response = client.get("/tasks/?search=Python")
+    
+    assert response.status_code == 200
+    
+    tasks = response.json()
+    
+    assert len(tasks) == 2
+    
+    titles = [task["title"] for task in tasks]
+    
+    assert "Learn Python" in titles
+    assert "Practice Python Backend" in titles
+    assert "Build Java Project" not in titles
+    
+def test_search_tasks_case_insensitive(client):
+    client.post(
+        "/tasks/",
+        json={"title": "Learn Python Backend", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Build Java Project", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Practice Python Backend", "completed": True}
+    )
+    
+    response = client.get("/tasks/?search=python")
+    
+    assert response.status_code == 200
+    
+    tasks = response.json()
+    
+    assert len(tasks) == 2
+    
+    titles = [task["title"] for task in tasks]
+    
+    assert "Learn Python Backend" in titles
+    assert "Practice Python Backend" in titles
+    assert "Build Java Project" not in titles
+    
+def test_search_tasks_no_results(client):
+    client.post(
+        "/tasks/",
+        json={"title": "Learn Python Backend", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Build Java Project", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Practice Python Backend", "completed": True}
+    )
+    
+    response = client.get("/tasks/?search=Django")
+    
+    assert response.status_code == 200
+    
+    tasks = response.json()
+    
+    assert len(tasks) == 0
+    
+    assert tasks == []
+
 def test_filter_pending_tasks(client):
     client.post(
         "/tasks/",

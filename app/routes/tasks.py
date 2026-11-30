@@ -55,6 +55,7 @@ def get_tasks(
     sort_by: str = Query(default="id", pattern="^(id|title|completed)$"),
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
     completed: bool | None = Query(default=None),
+    search: str | None = Query(default=None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -75,6 +76,9 @@ def get_tasks(
 
     if completed is not None:
         query = query.filter(Task.completed == completed)
+    
+    if search is not None:
+        query = query.filter(Task.title.ilike(f"%{search}%"))
 
     return query.order_by(sort_column).offset(skip).limit(limit).all()
     
