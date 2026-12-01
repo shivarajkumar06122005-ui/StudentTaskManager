@@ -1,6 +1,7 @@
 
 from fastapi import APIRouter, HTTPException, Depends, status, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 
 from app.schemas.task import TaskCreate, TaskResponse
 from app.models.task import Task
@@ -78,8 +79,13 @@ def get_tasks(
         query = query.filter(Task.completed == completed)
     
     if search is not None:
-        query = query.filter(Task.title.ilike(f"%{search}%"))
-
+        query = query.filter(
+            or_(
+                Task.title.ilike(f"%{search}%"),
+                Task.description.ilike(f"%{search}%")
+            )
+        )
+    
     return query.order_by(sort_column).offset(skip).limit(limit).all()
     
 

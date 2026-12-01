@@ -135,6 +135,30 @@ def test_search_tasks_no_results(client):
     assert len(tasks) == 0
     
     assert tasks == []
+    
+def test_search_tasks_by_description(client):
+    client.post(
+        "/tasks/",
+        json={"title": "Learn Python", "description": "Backend development", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Build Java Project", "description": "Frontend development", "completed": True}
+    )
+    
+    response = client.get("/tasks/?search=development")
+    
+    assert response.status_code == 200
+    
+    tasks = response.json()
+    
+    assert len(tasks) == 2
+    
+    descriptions = [task["description"] for task in tasks]
+    
+    assert "Backend development" in descriptions
+    assert "Frontend development" in descriptions     
 
 def test_filter_pending_tasks(client):
     client.post(
