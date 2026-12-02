@@ -158,8 +158,40 @@ def test_search_tasks_by_description(client):
     descriptions = [task["description"] for task in tasks]
     
     assert "Backend development" in descriptions
-    assert "Frontend development" in descriptions     
+    assert "Frontend development" in descriptions
 
+def test_search_tasks_with_completion_filter(client):
+    client.post(
+        "/tasks/",
+        json={
+            "title" : "Learn Python",
+            "description" : "Backend development",
+            "completed" : True
+        }
+    )
+    
+    client.post(
+        "/tasks/",
+        json={
+            "title" : "Learn Python",
+            "description" : "Backend development",
+            "completed" : False
+        }
+    )
+    
+    response = client.get(
+        "/tasks/?search=Python&completed=true"
+    )
+    
+    assert response.status_code == 200
+    
+    tasks = response.json()
+    
+    assert len(tasks) == 1
+    assert tasks[0]["completed"] is True
+    assert "Python" in tasks[0]["title"]
+    
+    
 def test_filter_pending_tasks(client):
     client.post(
         "/tasks/",
