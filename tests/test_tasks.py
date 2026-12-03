@@ -1,3 +1,4 @@
+from datetime import datetime
 def test_create_task(client):
     response = client.post(
         "/tasks/",
@@ -28,7 +29,7 @@ def test_get_all_tasks(client):
 
     assert response.status_code == 200
     assert len(response.json()) == 2
-    
+
 def test_filter_completed_tasks(client):
     client.post(
         "/tasks/",
@@ -49,7 +50,7 @@ def test_filter_completed_tasks(client):
     assert len(tasks) == 1
     assert tasks[0]["title"] == "Completed Task"
     assert tasks[0]["completed"] is True
-    
+
 def test_search_tasks(client):
     client.post(
         "/tasks/",
@@ -65,21 +66,21 @@ def test_search_tasks(client):
         "/tasks/",
         json={"title": "Practice Python Backend", "completed": True}
     )
-    
+
     response = client.get("/tasks/?search=Python")
-    
+
     assert response.status_code == 200
-    
+
     tasks = response.json()
-    
+
     assert len(tasks) == 2
-    
+
     titles = [task["title"] for task in tasks]
-    
+
     assert "Learn Python" in titles
     assert "Practice Python Backend" in titles
     assert "Build Java Project" not in titles
-    
+
 def test_search_tasks_case_insensitive(client):
     client.post(
         "/tasks/",
@@ -95,21 +96,21 @@ def test_search_tasks_case_insensitive(client):
         "/tasks/",
         json={"title": "Practice Python Backend", "completed": True}
     )
-    
+
     response = client.get("/tasks/?search=python")
-    
+
     assert response.status_code == 200
-    
+
     tasks = response.json()
-    
+
     assert len(tasks) == 2
-    
+
     titles = [task["title"] for task in tasks]
-    
+
     assert "Learn Python Backend" in titles
     assert "Practice Python Backend" in titles
     assert "Build Java Project" not in titles
-    
+
 def test_search_tasks_no_results(client):
     client.post(
         "/tasks/",
@@ -125,17 +126,17 @@ def test_search_tasks_no_results(client):
         "/tasks/",
         json={"title": "Practice Python Backend", "completed": True}
     )
-    
+
     response = client.get("/tasks/?search=Django")
-    
+
     assert response.status_code == 200
-    
+
     tasks = response.json()
-    
+
     assert len(tasks) == 0
-    
+
     assert tasks == []
-    
+
 def test_search_tasks_by_description(client):
     client.post(
         "/tasks/",
@@ -146,17 +147,17 @@ def test_search_tasks_by_description(client):
         "/tasks/",
         json={"title": "Build Java Project", "description": "Frontend development", "completed": True}
     )
-    
+
     response = client.get("/tasks/?search=development")
-    
+
     assert response.status_code == 200
-    
+
     tasks = response.json()
-    
+
     assert len(tasks) == 2
-    
+
     descriptions = [task["description"] for task in tasks]
-    
+
     assert "Backend development" in descriptions
     assert "Frontend development" in descriptions
 
@@ -169,7 +170,7 @@ def test_search_tasks_with_completion_filter(client):
             "completed" : True
         }
     )
-    
+
     client.post(
         "/tasks/",
         json={
@@ -178,20 +179,20 @@ def test_search_tasks_with_completion_filter(client):
             "completed" : False
         }
     )
-    
+
     response = client.get(
         "/tasks/?search=Python&completed=true"
     )
-    
+
     assert response.status_code == 200
-    
+
     tasks = response.json()
-    
+
     assert len(tasks) == 1
     assert tasks[0]["completed"] is True
     assert "Python" in tasks[0]["title"]
-    
-    
+
+
 def test_filter_pending_tasks(client):
     client.post(
         "/tasks/",
@@ -212,7 +213,7 @@ def test_filter_pending_tasks(client):
     assert len(tasks) == 1
     assert tasks[0]["title"] == "Pending Task"
     assert tasks[0]["completed"] is False
-    
+
 def test_filter_completed_tasks_with_sorting(client):
     client.post(
         "/tasks/",
@@ -239,7 +240,7 @@ def test_filter_completed_tasks_with_sorting(client):
 
     assert titles == ["Apple", "Zebra"]
     assert all(task["completed"] is True for task in tasks)
-    
+
 def test_filter_completed_tasks_with_pagination(client):
     client.post(
         "/tasks/",
@@ -264,7 +265,7 @@ def test_filter_completed_tasks_with_pagination(client):
 
     assert len(tasks) == 1
     assert tasks[0]["completed"] is True
-    
+
 def test_sort_tasks_by_title_ascending(client):
     client.post("/tasks/", json={"title": "Zebra"})
     client.post("/tasks/", json={"title": "Apple"})
@@ -277,7 +278,7 @@ def test_sort_tasks_by_title_ascending(client):
     titles = [task["title"] for task in response.json()]
 
     assert titles == ["Apple", "Mango", "Zebra"]
-    
+
 def test_sort_tasks_by_id_descending(client):
     client.post("/tasks/", json={"title": "First"})
     client.post("/tasks/", json={"title": "Second"})
@@ -290,7 +291,7 @@ def test_sort_tasks_by_id_descending(client):
     task_ids = [task["id"] for task in response.json()]
 
     assert task_ids == sorted(task_ids, reverse=True)
-    
+
 def test_sort_tasks_by_completed_ascending(client):
     client.post(
         "/tasks/",
@@ -420,7 +421,7 @@ def test_users_cannot_access_each_others_tasks(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Task not found"
-    
+
 def test_invalid_sort_by_returns_422(client):
     response = client.get("/tasks/?sort_by=date")
 
@@ -431,3 +432,102 @@ def test_invalid_sort_order_returns_422(client):
     response = client.get("/tasks/?order=random")
 
     assert response.status_code == 422
+
+def test_create_task_includes_created_at(client):
+    response = client.post(
+        "/tasks/",
+        json={"title": "Learn Date Filtering"}
+    )
+
+    assert response.status_code == 201
+
+    task = response.json()
+
+    assert "created_at" in task
+    assert datetime.fromisoformat(task["created_at"])
+
+def test_filter_tasks_by_start_date(client):
+    from datetime import datetime
+
+    create_response = client.post(
+        "/tasks/",
+        json={"title": "Test Start Date"}
+    )
+
+    created_at = datetime.fromisoformat(
+        create_response.json()["created_at"]
+    )
+
+    created_date = created_at.date().isoformat()
+
+    response = client.get(
+        f"/tasks/?start_date={created_date}"
+    )
+
+    assert response.status_code == 200
+
+    tasks = response.json()
+
+    assert len(tasks) == 1
+    assert tasks[0]["title"] == "Test Start Date"
+
+def test_filter_tasks_by_end_date(client):
+    from datetime import datetime
+
+    create_response = client.post(
+        "/tasks/",
+        json={"title": "Test End Date"}
+    )
+
+    created_at = datetime.fromisoformat(
+        create_response.json()["created_at"]
+    )
+
+    created_date = created_at.date().isoformat()
+
+    response = client.get(
+        f"/tasks/?end_date={created_date}"
+    )
+
+    assert response.status_code == 200
+
+    tasks = response.json()
+
+    assert len(tasks) == 1
+    assert tasks[0]["title"] == "Test End Date"
+
+def test_filter_tasks_by_date_range(client):
+    from datetime import datetime
+
+    create_response = client.post(
+        "/tasks/",
+        json={"title": "Test Date Range"}
+    )
+
+    created_at = datetime.fromisoformat(
+        create_response.json()["created_at"]
+    )
+
+    created_date = created_at.date().isoformat()
+
+    response = client.get(
+        f"/tasks/?start_date={created_date}&end_date={created_date}"
+    )
+
+    assert response.status_code == 200
+
+    tasks = response.json()
+
+    assert len(tasks) == 1
+    assert tasks[0]["title"] == "Test Date Range"
+
+def test_invalid_date_range_returns_400(client):
+    response = client.get(
+        "/tasks/?start_date=2026-12-03&end_date=2026-12-02"
+    )
+
+    assert response.status_code == 400
+
+    assert response.json()["detail"] == (
+        "start_date cannot be later than end_date"
+    )

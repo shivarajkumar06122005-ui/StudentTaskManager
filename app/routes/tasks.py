@@ -2,6 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
+from datetime import date, datetime, time, timedelta
 
 from app.schemas.task import TaskCreate, TaskResponse
 from app.models.task import Task
@@ -57,9 +58,18 @@ def get_tasks(
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
     completed: bool | None = Query(default=None),
     search: str | None = Query(default=None),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="start_date cannot be later than end_date"
+    )
+
     sort_column = {
         "id": Task.id,
         "title": Task.title,
@@ -77,7 +87,20 @@ def get_tasks(
 
     if completed is not None:
         query = query.filter(Task.completed == completed)
-    
+
+
+    if start_date is not None:
+        start_datetime = datetime.combine(start_date, time.min)
+        query = query.filter(Task.created_at >= start_datetime)
+
+    if end_date is not None:
+        end_datetime = datetime.combine(
+            end_date + timedelta(days=1),
+            time.min
+        )
+        query = query.filter(Task.created_at < end_datetime)
+
+
     if search is not None:
         query = query.filter(
             or_(
@@ -85,9 +108,9 @@ def get_tasks(
                 Task.description.ilike(f"%{search}%")
             )
         )
-    
+
     return query.order_by(sort_column).offset(skip).limit(limit).all()
-    
+
 
 @router.get(
     "/{task_id}",

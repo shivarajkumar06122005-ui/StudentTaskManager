@@ -1,20 +1,27 @@
+
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 
 from app.main import app
-from app.database.connection import Base, get_db
+from app.database.connection import get_db
 from app.database.test_connection import test_engine, override_get_db
 from app.models.task import Task
 from app.models.user import User
 
 
+def clear_test_data():
+    # Delete tasks first because they reference users
+    with test_engine.begin() as connection:
+        connection.execute(delete(Task))
+        connection.execute(delete(User))
+
 
 @pytest.fixture()
 def client():
 
-    # Reset only the test database
-    Base.metadata.drop_all(bind=test_engine)
-    Base.metadata.create_all(bind=test_engine)
+    # Clear only test data; preserve database schema
+    clear_test_data()
 
     # Override the original database dependency
     app.dependency_overrides[get_db] = override_get_db
@@ -42,7 +49,7 @@ def client():
 
             token = login_response.json()["access_token"]
 
-            # Authenticate all requests made by this test client
+            # Authenticate all requests
             test_client.headers.update({
                 "Authorization": f"Bearer {token}"
             })
@@ -51,4 +58,4 @@ def client():
 
     finally:
         app.dependency_overrides.clear()
-        Base.metadata.drop_all(bind=test_engine)
+        clear_test_data()
