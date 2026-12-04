@@ -531,3 +531,100 @@ def test_invalid_date_range_returns_400(client):
     assert response.json()["detail"] == (
         "start_date cannot be later than end_date"
     )
+
+def test_get_task_statistics(client):
+    client.post(
+        "/tasks/",
+        json={"title": "Task 1", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Task 2", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "Task 3", "completed": False}
+    )
+
+    response = client.get("/tasks/stats")
+
+    assert response.status_code == 200
+
+    stats = response.json()
+
+    assert stats["total_tasks"] == 3
+    assert stats["completed_tasks"] == 2
+    assert stats["pending_tasks"] == 1
+    assert stats["completion_percentage"] == 66.67
+
+def test_get_task_statistics_with_no_tasks(client):
+    response = client.get("/tasks/stats")
+
+    assert response.status_code == 200
+
+    stats = response.json()
+
+    assert stats["total_tasks"] == 0
+    assert stats["completed_tasks"] == 0
+    assert stats["pending_tasks"] == 0
+    assert stats["completion_percentage"] == 0
+
+def test_task_statistics_are_user_specific(client):
+    # User A creates two tasks
+    client.post(
+        "/tasks/",
+        json={"title": "User A Task 1", "completed": True}
+    )
+
+    client.post(
+        "/tasks/",
+        json={"title": "User A Task 2", "completed": False}
+    )
+
+    # Register User B
+    register_response = client.post(
+        "/auth/register",
+        json={
+            "email": "userb@example.com",
+            "password": "UserBPassword123"
+        }
+    )
+
+    assert register_response.status_code == 201
+
+    # Login as User B
+    login_response = client.post(
+        "/auth/token",
+        data={
+            "username": "userb@example.com",
+            "password": "UserBPassword123"
+        }
+    )
+
+    assert login_response.status_code == 200
+
+    # Switch authentication to User B
+    user_b_token = login_response.json()["access_token"]
+    client.headers.update({
+        "Authorization": f"Bearer {user_b_token}"
+    })
+
+    # User B creates one completed task
+    client.post(
+        "/tasks/",
+        json={"title": "User B Task", "completed": True}
+    )
+
+    # Check User B's statistics
+    response = client.get("/tasks/stats")
+
+    assert response.status_code == 200
+
+    stats = response.json()
+
+    assert stats["total_tasks"] == 1
+    assert stats["completed_tasks"] == 1
+    assert stats["pending_tasks"] == 0
+    assert stats["completion_percentage"] == 100.0

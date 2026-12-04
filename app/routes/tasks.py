@@ -1,7 +1,7 @@
 
 from fastapi import APIRouter, HTTPException, Depends, status, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import or_, func
 from datetime import date, datetime, time, timedelta
 
 from app.schemas.task import TaskCreate, TaskResponse
@@ -111,6 +111,41 @@ def get_tasks(
 
     return query.order_by(sort_column).offset(skip).limit(limit).all()
 
+@router.get(
+    "/stats",
+    summary="Get task statistics",
+    description="Get task statistics for the authenticated user."
+)
+def get_task_stats(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    total_tasks = db.query(func.count(Task.id)).filter(
+        Task.user_id == current_user.id
+    ).scalar()
+
+    completed_tasks = db.query(func.count(Task.id)).filter(
+        Task.user_id == current_user.id,
+        Task.completed.is_(True)
+    ).scalar()
+
+    pending_tasks = db.query(func.count(Task.id)).filter(
+        Task.user_id == current_user.id,
+        Task.completed.is_(False)
+    ).scalar()
+
+    completion_percentage = (
+        (completed_tasks / total_tasks) * 100
+        if total_tasks > 0
+        else 0
+    )
+
+    return {
+        "total_tasks": total_tasks,
+        "completed_tasks": completed_tasks,
+        "pending_tasks": pending_tasks,
+        "completion_percentage": round(completion_percentage, 2)
+    }
 
 @router.get(
     "/{task_id}",
