@@ -12,7 +12,51 @@ def test_create_task(client):
     assert response.status_code == 201
     assert response.json()["title"] == "Learn FastAPI"
     assert response.json()["completed"] is False
+    assert response.json()["priority"] == "medium"
 
+def test_create_task_with_different_priorities(client):
+    priorities = ["low", "medium", "high"]
+
+    for priority in priorities:
+        response = client.post(
+            "/tasks/",
+            json={
+                "title": f"Test {priority} priority",
+                "priority": priority
+            }
+        )
+
+        assert response.status_code == 201
+        assert response.json()["priority"] == priority
+
+def test_create_task_with_invalid_priority_returns_422(client):
+    response = client.post(
+        "/tasks/",
+        json={
+            "title": "Invalid Priority Task",
+            "priority": "urgent"
+        }
+    )
+
+    assert response.status_code == 422
+
+def test_filter_tasks_by_priority(client):
+    priorities = ["low", "medium", "high"]
+
+    for priority in priorities:
+        client.post(
+            "/tasks/",
+            json={
+                "title": f"{priority} task",
+                "priority": priority
+            }
+        )
+
+    response = client.get("/tasks/?priority=high")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["priority"] == "high"
 
 def test_get_all_tasks(client):
     client.post(
@@ -340,13 +384,15 @@ def test_update_task(client):
         json={
             "title": "Learn Advanced Python",
             "description": "Updated task",
-            "completed": True
+            "completed": True,
+            "priority": "high"
         }
     )
 
     assert response.status_code == 200
     assert response.json()["title"] == "Learn Advanced Python"
     assert response.json()["completed"] is True
+    assert response.json()["priority"] == "high"
 
 
 def test_delete_task(client):
@@ -628,3 +674,30 @@ def test_task_statistics_are_user_specific(client):
     assert stats["completed_tasks"] == 1
     assert stats["pending_tasks"] == 0
     assert stats["completion_percentage"] == 100.0
+
+def test_invalid_priority_filter_returns_422(client):
+    response = client.get("/tasks/?priority=urgent")
+
+    assert response.status_code == 422
+
+def test_sort_tasks_by_priority_ascending(client):
+    priorities = ["medium", "high", "low"]
+
+    for priority in priorities:
+        client.post(
+            "/tasks/",
+            json={
+                "title": f"{priority} task",
+                "priority": priority
+            }
+        )
+
+    response = client.get("/tasks/?sort_by=priority&order=asc")
+
+    assert response.status_code == 200
+
+    returned_priorities = [
+        task["priority"] for task in response.json()
+    ]
+
+    assert returned_priorities == ["high", "low", "medium"]

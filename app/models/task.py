@@ -17,6 +17,13 @@ class Task(Base):
 
     completed = Column(Boolean, default=False)
 
+    priority = Column(
+        String(10),
+        nullable=False,
+        default="medium",
+        server_default="medium"
+   )
+
     user_id = Column(
         Integer,
         ForeignKey("users.id"),

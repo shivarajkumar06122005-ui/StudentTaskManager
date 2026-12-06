@@ -36,6 +36,7 @@ def create_task(
         title=task.title,
         description=task.description,
         completed=task.completed,
+        priority=task.priority,
         user_id=current_user.id
     )
 
@@ -54,9 +55,16 @@ def create_task(
 def get_tasks(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=10, ge=1, le=100),
-    sort_by: str = Query(default="id", pattern="^(id|title|completed)$"),
+    sort_by: str = Query(
+        default="id",
+        pattern="^(id|title|completed|priority)$"
+    ),
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
     completed: bool | None = Query(default=None),
+    priority: str | None = Query(
+        default=None,
+        pattern="^(low|medium|high)$"
+   ),
     search: str | None = Query(default=None),
     start_date: date | None = Query(default=None),
     end_date: date | None = Query(default=None),
@@ -73,7 +81,8 @@ def get_tasks(
     sort_column = {
         "id": Task.id,
         "title": Task.title,
-        "completed": Task.completed
+        "completed": Task.completed,
+        "priority": Task.priority
     }[sort_by]
 
     if order == "desc":
@@ -87,6 +96,9 @@ def get_tasks(
 
     if completed is not None:
         query = query.filter(Task.completed == completed)
+
+    if priority is not None:
+        query = query.filter(Task.priority == priority)
 
 
     if start_date is not None:
@@ -199,6 +211,7 @@ def update_task(
     task.title = updated_task.title
     task.description = updated_task.description
     task.completed = updated_task.completed
+    task.priority = updated_task.priority
 
     db.commit()
     db.refresh(task)
