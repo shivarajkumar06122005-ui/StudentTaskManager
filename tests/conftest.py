@@ -8,14 +8,15 @@ from app.database.connection import get_db
 from app.database.test_connection import test_engine, override_get_db
 from app.models.task import Task
 from app.models.user import User
+from app.models.category import Category
 
 
 def clear_test_data():
-    # Delete tasks first because they reference users
+    # Delete categories first because they reference users
     with test_engine.begin() as connection:
+        connection.execute(delete(Category))
         connection.execute(delete(Task))
         connection.execute(delete(User))
-
 
 @pytest.fixture()
 def client():
