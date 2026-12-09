@@ -6,6 +6,7 @@ from datetime import date, datetime, time, timedelta
 
 from app.schemas.task import TaskCreate, TaskResponse
 from app.models.task import Task
+from app.models.category import Category
 from app.models.user import User
 from app.database.connection import get_db
 from app.core.dependencies import get_current_user
@@ -32,11 +33,24 @@ def create_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    if task.category_id is not None:
+        category = db.query(Category).filter(
+            Category.id == task.category_id,
+            Category.user_id == current_user.id
+        ).first()
+
+        if category is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Category not found"
+            )
+
     new_task = Task(
         title=task.title,
         description=task.description,
         completed=task.completed,
         priority=task.priority,
+        category_id=task.category_id,
         user_id=current_user.id
     )
 

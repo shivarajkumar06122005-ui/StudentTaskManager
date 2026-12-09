@@ -12,10 +12,10 @@ from app.models.category import Category
 
 
 def clear_test_data():
-    # Delete categories first because they reference users
+    # Delete tasks first because they reference categories
     with test_engine.begin() as connection:
-        connection.execute(delete(Category))
         connection.execute(delete(Task))
+        connection.execute(delete(Category))
         connection.execute(delete(User))
 
 @pytest.fixture()

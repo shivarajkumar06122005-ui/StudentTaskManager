@@ -9,6 +9,7 @@ class TaskCreate(BaseModel):
     description: Optional[str] = None
     completed: bool = False
     priority: Literal["low", "medium", "high"] = "medium"
+    category_id: Optional[int] = None
 
 
 class TaskResponse(TaskCreate):

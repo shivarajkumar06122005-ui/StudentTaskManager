@@ -30,6 +30,12 @@ class Task(Base):
         nullable=False
     )
 
+    category_id = Column(
+        Integer,
+        ForeignKey("categories.id"),
+        nullable=True
+    )
+
     created_at = Column(
         DateTime,
         nullable=False,
