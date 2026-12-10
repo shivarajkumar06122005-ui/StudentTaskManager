@@ -9,11 +9,13 @@ from app.database.test_connection import test_engine, override_get_db
 from app.models.task import Task
 from app.models.user import User
 from app.models.category import Category
+from app.models.subtask import Subtask
 
 
 def clear_test_data():
-    # Delete tasks first because they reference categories
+    # Delete subtasks first because they reference tasks
     with test_engine.begin() as connection:
+        connection.execute(delete(Subtask))
         connection.execute(delete(Task))
         connection.execute(delete(Category))
         connection.execute(delete(User))

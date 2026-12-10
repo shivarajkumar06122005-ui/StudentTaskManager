@@ -24,6 +24,7 @@ from app.database.connection import engine
 from app.models.user import User
 from app.models.task import Task
 from app.models.category import Category
+from app.models.subtask import Subtask
 
 target_metadata = Base.metadata
 
